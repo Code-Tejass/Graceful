@@ -221,7 +221,7 @@ if __name__ == '__main__':
             n_classes=run_config.data_provider.n_classes, bn_param=(args.bn_momentum, args.bn_eps),
             dropout_rate=0, width_mult_list=1.0, ks_list=7, expand_ratio_list=6, depth_list=4,
         )
-        args.teacher_model.cuda()
+        args.teacher_model.to(device)
 
     """ Distributed RunManager """
     # Horovod: (optional) compression algorithm.

@@ -43,7 +43,7 @@ class DistributedRunManager:
 
         os.makedirs(self.path, exist_ok=True)
 
-        self.net.cuda()
+        self.net.to(device)
         cudnn.benchmark = True
         if init and self.is_root:
             self.net.init_model(self.run_config.model_init)
@@ -212,7 +212,7 @@ class DistributedRunManager:
                       desc='Validate Epoch #{} {}'.format(epoch + 1, run_str),
                       disable=no_logs or not self.is_root) as t:
                 for i, (images, labels) in enumerate(data_loader):
-                    images, labels = images.cuda(), labels.cuda()
+                    images, labels = images.to(device), labels.to(device)
                     # compute output
                     output = net(images)
                     loss = self.test_criterion(output, labels)
@@ -274,7 +274,7 @@ class DistributedRunManager:
                 else:
                     new_lr = self.run_config.adjust_learning_rate(self.optimizer, epoch - warmup_epochs, i, nBatch)
 
-                images, labels = images.cuda(), labels.cuda()
+                images, labels = images.to(device), labels.to(device)
                 target = labels
 
                 # soft target

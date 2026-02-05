@@ -101,7 +101,7 @@ if __name__ == '__main__':
             expand_ratio_list=[3,4,6], depth_list=[2,3,4],
             compound=True, fixed_kernel=True)
     net.load_weights_from_net(torch.load(args.net, map_location='cpu')['state_dict'])
-    net.cuda()
+    net.to(device)
 
     run_config = ImagenetRunConfig(
         test_batch_size=args.batch_size, n_worker=args.workers)

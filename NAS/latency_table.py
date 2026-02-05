@@ -182,7 +182,7 @@ class LatencyTable:
             if self.device == 'cpu':
                 self.ofa_network = self.ofa_network.cpu()
             else:
-                self.ofa_network = self.ofa_network.cuda()
+                self.ofa_network = self.ofa_network.to(device)
 
     def predict_efficiency(self, spec: dict):
         # use latency table if present

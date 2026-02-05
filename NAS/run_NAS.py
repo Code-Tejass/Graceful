@@ -84,7 +84,7 @@ ofa_network = ofa_net(args.net, model_dir=MODEL_DIR, pretrained=True)
 if args.target_hardware == 'cpu':
     ofa_network = ofa_network.cpu()
 else:
-    ofa_network = ofa_network.cuda()
+    ofa_network = ofa_network.to(device)
 print('The OFA Network is ready.')
 
 # Carry out data transforms
