@@ -43,23 +43,25 @@ def evaluate_compofa():
 
     # 3. Evaluate the 3 standard CompOFA subnets (Small, Medium, Large)
     configs = [
-        {'d': 2, 'e': 3, 'ks': 3}, # Smallest
-        {'d': 3, 'e': 4, 'ks': 3}, # Medium
-        {'d': 4, 'e': 6, 'ks': 3}, # Largest
+        {'name': 'Small',  'd': 2, 'e': 3}, 
+        {'name': 'Medium', 'd': 3, 'e': 4},
+        {'name': 'Large',  'd': 4, 'e': 6},
     ]
 
     print(f"{'Config (D, E)':<15} | {'Top-1 Accuracy':<15}")
     print("-" * 35)
 
     for cfg in configs:
-        net.set_active_subnet(d=cfg['d'], e=cfg['e'], ks=cfg['ks'])
+        # Notice: No 'ks' parameter here! 
+        # The network already knows which kernels to use because it is "Fixed"
+        net.set_active_subnet(d=cfg['d'], e=cfg['e']) 
+    
         subnet = net.get_active_subnet(preserve_weight=True)
-        
-        # Reset BN statistics for the M4 GPU
+    
         run_manager.reset_running_statistics(net=subnet)
         _, top1, _ = run_manager.validate(net=subnet)
-        
-        print(f"D={cfg['d']}, E={cfg['e']:<10} | {top1:.2f}%")
+    
+        print(f"{cfg['name']} Model (D={cfg['d']}, E={cfg['e']}) | Top-1: {top1:.2f}%")
 
 if __name__ == '__main__':
     evaluate_compofa()
