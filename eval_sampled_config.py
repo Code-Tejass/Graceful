@@ -12,15 +12,6 @@ import time
 
 import torch
 
-if torch.backends.mps.is_available():
-    device = torch.device("mps")
-elif torch.cuda.is_available():
-    device = torch.device("cuda")
-else:
-    device = torch.device("cpu")
-
-print(f"Using device: {device}")
-
 from ofa.elastic_nn.networks import OFAMobileNetV3
 from ofa.imagenet_codebase.data_providers.imagenet import ImagenetDataProvider
 from ofa.imagenet_codebase.run_manager import ImagenetRunConfig, RunManager
@@ -101,7 +92,7 @@ if __name__ == '__main__':
             expand_ratio_list=[3,4,6], depth_list=[2,3,4],
             compound=True, fixed_kernel=True)
     net.load_weights_from_net(torch.load(args.net, map_location='cpu')['state_dict'])
-    net.to(device)
+    net.cuda()
 
     run_config = ImagenetRunConfig(
         test_batch_size=args.batch_size, n_worker=args.workers)
