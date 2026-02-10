@@ -27,7 +27,8 @@ class LatencyEstimator(object):
 			fname = url
 
 		with open(fname, 'r') as fp:
-			self.lut = yaml.load(fp)
+			# Use FullLoader to fix the TypeError
+			self.lut = yaml.load(fp, Loader=yaml.FullLoader)
 
 	@staticmethod
 	def repr_shape(shape):
@@ -173,7 +174,7 @@ class LatencyTable:
         if self.use_latency_table:
             for image_size in resolutions:
                 self.latency_tables[image_size] = LatencyEstimator(
-                    url='checkpoints/latency_table@%s/%d_lookup_table.yaml' % (device, image_size)
+                    url='NAS/checkpoints/latency_table@%s/%d_lookup_table.yaml' % (device, image_size)
                 )
                 print('Built latency table for image size: %d.' % image_size)
         else:

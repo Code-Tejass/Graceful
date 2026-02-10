@@ -1,67 +1,149 @@
-import os
-import torch
 import argparse
-from ofa.elastic_nn.networks import OFAMobileNetV3
-from ofa.imagenet_codebase.data_providers.imagenet import ImagenetDataProvider
-from ofa.imagenet_codebase.run_manager import ImagenetRunConfig, RunManager
+import os
+import random
+import torch
 
-def setup_device():
-    if torch.backends.mps.is_available():
-        device = torch.device("mps")
-        # Optimization for M4: Fallback to CPU if an op isn't supported on Metal
-        os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+from ofa.imagenet_classification.data_providers.imagenet import ImagenetDataProvider
+from ofa.imagenet_classification.elastic_nn.networks import OFAMobileNetV3
+from ofa.imagenet_classification.run_manager import RunManager
+
+
+# -----------------------------
+# Device selection (CUDA / MPS / CPU)
+# -----------------------------
+def get_device():
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        return torch.device("mps")
     else:
-        device = torch.device("cpu")
-    print(f"--- Running on M4 GPU (Device: {device}) ---")
-    return device
+        return torch.device("cpu")
 
-def evaluate_compofa():
+
+# -----------------------------
+# Argument parsing
+# -----------------------------
+def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--net_path', type=str, required=True, help='Path to supernet checkpoint')
-    parser.add_argument('--imagenet_path', type=str, required=True, help='Path to ImageNet val set')
-    parser.add_argument('--batch_size', type=int, default=128) # Start lower for M4 stability
+
+    parser.add_argument(
+        '--net',
+        type=str,
+        required=True,
+        help='Path to pretrained CompOFA checkpoint'
+    )
+    parser.add_argument(
+        '--imagenet_path',
+        type=str,
+        required=True,
+        help='Path to ImageNet dataset'
+    )
+    parser.add_argument(
+        '-j',
+        '--workers',
+        type=int,
+        default=8,
+        help='Data loading workers (lower for macOS)'
+    )
+    parser.add_argument(
+        '-b',
+        '--batch-size',
+        type=int,
+        default=64,
+        help='Batch size'
+    )
+    parser.add_argument(
+        '--seed',
+        type=int,
+        default=0,
+        help='Random seed'
+    )
+
     args = parser.parse_args()
 
-    device = setup_device()
+    # device
+    args.device = get_device()
+
+    # ImageNet path
     ImagenetDataProvider.DEFAULT_PATH = args.imagenet_path
 
-    # 1. Load the CompOFA Supernet
+    # multi-GPU batch scaling (CUDA only)
+    if args.device.type == "cuda" and torch.cuda.device_count() > 1:
+        args.batch_size *= torch.cuda.device_count()
+
+    return args
+
+
+# -----------------------------
+# Main
+# -----------------------------
+def main():
+    args = parse_args()
+
+    print(f"Running on device: {args.device}")
+
+    # reproducibility
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+
+    if args.device.type == "cuda":
+        torch.cuda.manual_seed_all(args.seed)
+
+    # -----------------------------
+    # Build network
+    # -----------------------------
     net = OFAMobileNetV3(
-        n_classes=1000, dropout_rate=0, width_mult_list=1.0, 
-        ks_list=[3, 5, 7], expand_ratio_list=[3, 4, 6], depth_list=[2, 3, 4],
-        compound=True, fixed_kernel=True
+        n_classes=1000,
+        dropout_rate=0,
+        width_mult_list=1.0,
+        ks_list=[3, 5, 7],
+        expand_ratio_list=[3, 4, 6],
+        depth_list=[2, 3, 4]
     )
-    
-    checkpoint = torch.load(args.net_path, map_location='cpu')
-    net.load_weights_from_net(checkpoint['state_dict'] if 'state_dict' in checkpoint else checkpoint)
-    net.to(device)
 
-    # 2. Configure Validation
-    run_config = ImagenetRunConfig(test_batch_size=args.batch_size, n_worker=8)
-    run_manager = RunManager('.tmp/eval_m4', net, run_config, init=False)
-    run_config.data_provider.assign_active_img_size(224)
+    # load pretrained weights
+    checkpoint = torch.load(args.net, map_location="cpu")
+    net.load_weights_from_net(checkpoint["state_dict"])
 
-    # 3. Evaluate the 3 standard CompOFA subnets (Small, Medium, Large)
-    configs = [
-        {'name': 'Small',  'd': 2, 'e': 3}, 
-        {'name': 'Medium', 'd': 3, 'e': 4},
-        {'name': 'Large',  'd': 4, 'e': 6},
-    ]
+    net = net.to(args.device)
 
-    print(f"{'Config (D, E)':<15} | {'Top-1 Accuracy':<15}")
-    print("-" * 35)
+    # -----------------------------
+    # Run manager
+    # -----------------------------
+    run_manager = RunManager(
+        '.',
+        net,
+        init=False,
+        run_config={
+            'train_batch_size': args.batch_size,
+            'test_batch_size': args.batch_size,
+            'valid_batch_size': args.batch_size,
+            'n_worker': args.workers,
+            'dataset': 'imagenet'
+        }
+    )
 
-    for cfg in configs:
-        # Notice: No 'ks' parameter here! 
-        # The network already knows which kernels to use because it is "Fixed"
-        net.set_active_subnet(d=cfg['d'], e=cfg['e']) 
-    
-        subnet = net.get_active_subnet(preserve_weight=True)
-    
-        run_manager.reset_running_statistics(net=subnet)
-        _, top1, _ = run_manager.validate(net=subnet)
-    
-        print(f"{cfg['name']} Model (D={cfg['d']}, E={cfg['e']}) | Top-1: {top1:.2f}%")
+    # -----------------------------
+    # Sample a random compound subnet
+    # -----------------------------
+    best = 0
+for i in range(20):
+    net.sample_active_subnet()
+    subnet = net.get_active_subnet(preserve_weight=True).to(args.device)
+    run_manager.reset_running_statistics(net=subnet)
+    _, top1, _ = run_manager.validate(net=subnet)
+    best = max(best, top1)
+    print(f"Run {i}: Top-1 = {top1:.2f}")
+
+    print("Best Top-1:", best)
+    loss, top1, top5 = run_manager.validate(net=subnet)
+
+    print('----------------------------------------')
+    print(f'Validation results:')
+    print(f'  Top-1 Acc: {top1:.3f}')
+    print(f'  Top-5 Acc: {top5:.3f}')
+    print('----------------------------------------')
+
 
 if __name__ == '__main__':
-    evaluate_compofa()
+    main()

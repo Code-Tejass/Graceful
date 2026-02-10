@@ -151,6 +151,9 @@ class RunManager:
             self.device = torch.device('cuda:0')
             self.net = self.net.to(self.device)
             cudnn.benchmark = True
+        elif torch.backends.mps.is_available() and (not no_gpu): # <--- NEW CHECK
+            self.device = torch.device('mps')
+            self.net = self.net.to(self.device)
         else:
             self.device = torch.device('cpu')
         # initialize model (default)
@@ -194,7 +197,8 @@ class RunManager:
             from apex import amp
             self.network, self.optimizer = amp.initialize(self.network, self.optimizer, opt_level=mix_prec)
 
-        self.net = torch.nn.DataParallel(self.net)
+        if self.device.type != 'mps':  # <--- Only wrap if NOT on Mac
+            self.net = torch.nn.DataParallel(self.net)
 
     """ save path and log path """
 
