@@ -3,9 +3,9 @@ import os
 import random
 import torch
 
-from ofa.imagenet_classification.data_providers.imagenet import ImagenetDataProvider
-from ofa.imagenet_classification.elastic_nn.networks import OFAMobileNetV3
-from ofa.imagenet_classification.run_manager import RunManager
+from ofa.imagenet_codebase.data_providers.imagenet import ImagenetDataProvider
+from ofa.elastic_nn.networks import OFAMobileNetV3
+from ofa.imagenet_codebase.run_manager import RunManager
 
 
 # -----------------------------
@@ -127,13 +127,13 @@ def main():
     # Sample a random compound subnet
     # -----------------------------
     best = 0
-for i in range(20):
-    net.sample_active_subnet()
-    subnet = net.get_active_subnet(preserve_weight=True).to(args.device)
-    run_manager.reset_running_statistics(net=subnet)
-    _, top1, _ = run_manager.validate(net=subnet)
-    best = max(best, top1)
-    print(f"Run {i}: Top-1 = {top1:.2f}")
+    for i in range(20):
+        net.sample_active_subnet()
+        subnet = net.get_active_subnet(preserve_weight=True).to(args.device)
+        run_manager.reset_running_statistics(net=subnet)
+        _, top1, _ = run_manager.validate(net=subnet)
+        best = max(best, top1)
+        print(f"Run {i}: Top-1 = {top1:.2f}")
 
     print("Best Top-1:", best)
     loss, top1, top5 = run_manager.validate(net=subnet)

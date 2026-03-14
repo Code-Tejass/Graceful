@@ -49,7 +49,7 @@ if __name__ == '__main__':
             expand_ratio_list=[3, 4, 6], 
             depth_list=[2, 3, 4],
             compound=True, 
-            fixed_kernel=True
+            fixed_kernel=False
     )
 
     # 2. Load Weights
@@ -61,8 +61,8 @@ if __name__ == '__main__':
     # --- CRITICAL FIX: FORCE MAX SUBNET HERE ---
     # We do this BEFORE RunManager so the FLOPs count is correct.
     # ks=None (keep fixed kernels), e=6 (max expansion), d=4 (max depth)
-    '''print("=> Setting Active Subnet to MAX (Depth=4, Expand=6)...")
-    net.set_active_subnet(ks=5, e=4, d=3)'''
+    print("=> Setting Active Subnet to MAX (Depth=4, Expand=6)...")
+    net.set_active_subnet(ks=7, e=6, d=4)
     
     # Move to Mac GPU
     net.to(torch.device(args.device))
@@ -74,10 +74,10 @@ if __name__ == '__main__':
     run_config.data_provider.assign_active_img_size(224)
 
     # 4. Validate
-    #print("=> Validating Max Subnet...")
+    print("=> Validating Max Subnet...")
     
-    print("=> Sampling a RANDOM Subnet...")
-    net.sample_active_subnet()
+    # print("=> Sampling a RANDOM Subnet...")
+    # net.sample_active_subnet()
 
     print(f"Current Depth:  {net.runtime_depth}")
     current_width = []
