@@ -5,3 +5,6 @@ __pycache__
 downloads/
 dataset/
 runs/
+.DS_Store
+.agents/
+*.pyc
