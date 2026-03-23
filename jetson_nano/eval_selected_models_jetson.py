@@ -33,31 +33,58 @@ SELECTED_MODELS = [
 
 
 # ─── JETSON NANO POWER SENSOR PATHS ──────────────────────────────────────────
-# The Jetson Nano has a built-in INA3221 power monitor chip.
-# VDD_IN is the total board input power rail — it captures GPU + CPU + memory
-# all together, which is exactly what we want for total energy consumption.
-# These paths are tried in order; the first one that exists on your board is used.
+# The INA3221 chip monitors 3 power rails. VDD_IN (channel 1) is the total
+# board input power — it captures GPU + CPU + memory, exactly what we want.
+#
+# Older Jetson Nano (JetPack 4.x): pre-computed power file via ina3221x driver
+# Newer Jetson Orin (JetPack 6 / R36): hwmon interface, must compute V * I
+#
+# Sensor entries are (voltage_path, current_path) for hwmon boards,
+# or (power_path, None) for older boards where power is pre-computed.
 POWER_SENSOR_PATHS = [
-    '/sys/bus/i2c/drivers/ina3221x/6-0040/iio:device0/in_power0_input',  # Jetson Nano B01 (4GB)
-    '/sys/bus/i2c/drivers/ina3221x/1-0040/iio:device0/in_power0_input',  # Jetson Nano A02
-    '/sys/bus/i2c/drivers/ina3221x/7-0040/iio:device0/in_power0_input',  # some board revisions
+    # Jetson Orin — JetPack 6 (R36): VDD_IN = hwmon1 channel 1
+    ('/sys/class/hwmon/hwmon1/in1_input', '/sys/class/hwmon/hwmon1/curr1_input'),
+    # Jetson Nano B01 (4GB) — JetPack 4.x
+    ('/sys/bus/i2c/drivers/ina3221x/6-0040/iio:device0/in_power0_input', None),
+    # Jetson Nano A02 — JetPack 4.x
+    ('/sys/bus/i2c/drivers/ina3221x/1-0040/iio:device0/in_power0_input', None),
+    # Some other board revisions
+    ('/sys/bus/i2c/drivers/ina3221x/7-0040/iio:device0/in_power0_input', None),
 ]
 
 
 def find_power_sensor():
-    """Find the first available power sensor path on this Jetson board."""
+    """Find the first available power sensor on this Jetson board.
+
+    Returns a (voltage_path, current_path) tuple. If current_path is None,
+    the voltage_path already contains pre-computed power in mW.
+    Returns None if no sensor is found.
+    """
     import os
-    for path in POWER_SENSOR_PATHS:
-        if os.path.exists(path):
-            return path
-    return None  # not on a Jetson, or sensor not accessible
+    for v_path, i_path in POWER_SENSOR_PATHS:
+        if os.path.exists(v_path):
+            return (v_path, i_path)
+    return None
 
 
-def read_power_mw(sensor_path):
-    """Read instantaneous power in milliwatts from the Jetson power sensor."""
+def read_power_mw(sensor):
+    """Read instantaneous power in milliwatts from the Jetson power sensor.
+
+    sensor: (voltage_path, current_path) tuple from find_power_sensor().
+    - If current_path is None: voltage_path holds pre-computed mW directly.
+    - Otherwise: power = voltage_mV * current_mA / 1000
+    """
+    v_path, i_path = sensor
     try:
-        with open(sensor_path, 'r') as f:
-            return float(f.read().strip())  # value is already in mW
+        if i_path is None:
+            with open(v_path, 'r') as f:
+                return float(f.read().strip())
+        else:
+            with open(v_path, 'r') as f:
+                voltage_mv = float(f.read().strip())
+            with open(i_path, 'r') as f:
+                current_ma = float(f.read().strip())
+            return voltage_mv * current_ma / 1000.0
     except Exception:
         return 0.0
 
@@ -156,7 +183,7 @@ if __name__ == '__main__':
     # (allows the script to run on non-Jetson machines too, e.g. for debugging)
     sensor_path = find_power_sensor()
     if sensor_path:
-        print(f"=> Power sensor found: {sensor_path}")
+        print(f"=> Power sensor found: {sensor_path[0]}")
     else:
         print("=> WARNING: No Jetson power sensor found — energy will not be measured.")
 
@@ -290,8 +317,11 @@ if __name__ == '__main__':
     for i in range(1, args.runs + 1):
         per_run_cols += [f'top1_run{i}', f'top5_run{i}', f'energy_run{i}_j']
     fieldnames = ['model_id', 'footprint', 'depth', 'bn_calibration_energy_j'] + per_run_cols + ['avg_top1', 'avg_top5']
-    with open(args.output_csv, 'w', newline='') as f:
+    # Append to existing CSV if it exists, otherwise create with header
+    file_exists = os.path.isfile(args.output_csv)
+    with open(args.output_csv, 'a', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
+        if not file_exists:
+            writer.writeheader()
         writer.writerows(results)
     print(f"\n=> Results saved to {args.output_csv}")
