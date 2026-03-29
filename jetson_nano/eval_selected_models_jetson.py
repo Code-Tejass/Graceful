@@ -260,26 +260,30 @@ if __name__ == '__main__':
         # We measure energy separately per run so you can see:
         #   - consistency across runs (thermal throttling effects)
         #   - how much energy this model costs per full inference pass
-        top1_runs, top5_runs, energy_runs = [], [], []
+        top1_runs, top5_runs, energy_runs, duration_runs = [], [], [], []
         for run in range(1, args.runs + 1):
             # Start power monitoring just before inference begins
             if sensor_path:
                 val_monitor = PowerMonitor(sensor_path)
                 val_monitor.start()
 
+            t_start = time.time()
             loss, top1, top5 = run_manager.validate(net=subnet)
+            run_duration_s = round(time.time() - t_start, 3)
 
             # Stop monitoring and collect total energy for this run
             if sensor_path:
                 run_energy_j = val_monitor.stop()
-                print(f"   Run {run}/{args.runs} — Top-1: {top1:.3f} | Top-5: {top5:.3f} | Energy: {run_energy_j} J")
+                run_power_w = round(run_energy_j / run_duration_s, 3) if run_duration_s > 0 else 'N/A'
+                print(f"   Run {run}/{args.runs} — Top-1: {top1:.3f} | Top-5: {top5:.3f} | Energy: {run_energy_j} J | Duration: {run_duration_s} s | Power: {run_power_w} W")
             else:
                 run_energy_j = 'N/A'
-                print(f"   Run {run}/{args.runs} — Top-1: {top1:.3f} | Top-5: {top5:.3f}")
+                print(f"   Run {run}/{args.runs} — Top-1: {top1:.3f} | Top-5: {top5:.3f} | Duration: {run_duration_s} s")
 
             top1_runs.append(top1)
             top5_runs.append(top5)
             energy_runs.append(run_energy_j)
+            duration_runs.append(run_duration_s)
         # ──────────────────────────────────────────────────────────────────────
 
         avg_top1 = sum(top1_runs) / len(top1_runs)
@@ -293,11 +297,12 @@ if __name__ == '__main__':
             # Energy for BN calibration (setup cost, separate from inference)
             'bn_calibration_energy_j': bn_energy_j,
         }
-        # Per-run accuracy and energy — one column per run
-        for i, (t1, t5, ej) in enumerate(zip(top1_runs, top5_runs, energy_runs), start=1):
+        # Per-run accuracy, energy, and duration — one column per run
+        for i, (t1, t5, ej, ds) in enumerate(zip(top1_runs, top5_runs, energy_runs, duration_runs), start=1):
             row[f'top1_run{i}'] = round(t1, 3)
             row[f'top5_run{i}'] = round(t5, 3)
             row[f'energy_run{i}_j'] = ej   # total Joules consumed during this validation run
+            row[f'duration_run{i}_s'] = ds  # wall-clock time for this validation run
         row['avg_top1'] = round(avg_top1, 3)
         row['avg_top5'] = round(avg_top5, 3)
         results.append(row)
@@ -315,7 +320,7 @@ if __name__ == '__main__':
     # Columns: model info | bn energy | per-run accuracy + energy | averages
     per_run_cols = []
     for i in range(1, args.runs + 1):
-        per_run_cols += [f'top1_run{i}', f'top5_run{i}', f'energy_run{i}_j']
+        per_run_cols += [f'top1_run{i}', f'top5_run{i}', f'energy_run{i}_j', f'duration_run{i}_s']
     fieldnames = ['model_id', 'footprint', 'depth', 'bn_calibration_energy_j'] + per_run_cols + ['avg_top1', 'avg_top5']
     # Append to existing CSV if it exists, otherwise create with header
     file_exists = os.path.isfile(args.output_csv)
