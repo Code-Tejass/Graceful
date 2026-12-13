@@ -1,10 +1,6 @@
-__pycache__
-*.swp
-.tmp
-.vscode
-downloads/
-dataset/
-runs/
-.DS_Store
-.agents/
+__pycache__/
 *.pyc
+.pytest_cache/
+.DS_Store
+.tmp/
+figures/out/

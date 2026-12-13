@@ -1,0 +1,15 @@
+timestamp,device_model,power_mode,model_id,footprint,params_m,weights_mb,batch_size,image_size,passes,context_mb,resident_alloc_mb,peak_alloc_mb,peak_reserved_mb,sys_used_delta_mb,rss_peak_mb
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,2,D=11 W=36,4.165,15.95,1,224,10,330.1,16.0,30.8,52.0,647.8,748.6
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,2,D=11 W=36,4.165,15.95,16,224,10,330.1,16.0,192.6,254.0,880.5,761.1
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,6,D=13 W=54,6.273,24.03,1,224,10,244.0,24.1,45.9,62.0,512.6,750.1
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,6,D=13 W=54,6.273,24.03,16,224,10,244.0,24.1,200.7,264.0,536.8,762.8
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,8,D=14 W=60,6.366,24.39,1,224,10,243.0,24.5,46.2,62.0,509.0,752.2
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,8,D=14 W=60,6.366,24.39,16,224,10,243.0,24.5,201.0,264.0,519.6,764.9
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,12,D=15 W=72,7.258,27.81,1,224,10,250.8,27.9,49.7,66.0,515.4,755.8
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,12,D=15 W=72,7.258,27.81,16,224,10,250.8,27.9,204.5,268.0,537.2,770.9
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,17,D=17 W=90,7.491,28.72,1,224,10,238.3,28.8,50.6,66.0,508.0,750.3
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,17,D=17 W=90,7.491,28.72,16,224,10,238.3,28.8,205.4,268.0,519.1,763.1
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,20,D=19 W=108,7.637,29.29,1,224,10,248.2,29.4,51.1,68.0,512.5,754.5
+2026-11-13 00:29:55,NVIDIA Jetson Orin Nano Developer Kit,0,20,D=19 W=108,7.637,29.29,16,224,10,248.2,29.4,219.2,282.0,554.1,767.2
+2026-11-13 00:31:29,NVIDIA Jetson Orin Nano Developer Kit,0,2,D=11 W=36,4.165,15.95,1,224,10,244.5,16.0,30.8,52.0,514.0,751.7
+2026-11-13 00:31:29,NVIDIA Jetson Orin Nano Developer Kit,0,2,D=11 W=36,4.165,15.95,16,224,10,244.5,16.0,192.6,254.0,524.6,764.4

@@ -1,0 +1,5 @@
+window,start,sun,downtime_always_lowest,downtime_always_middle,downtime_always_highest,downtime_graceful,accuracy_graceful
+Peak summer,2022-06-17,1.67,0.0,4.17,8.33,4.17,77.5
+Unsettled summer,2025-08-01,0.84,5.45,10.26,16.03,10.58,77.1
+Short winter days,2023-12-02,0.6,20.24,24.4,30.36,26.19,76.98
+Darkest week,2021-12-27,0.25,32.74,38.1,44.05,34.52,76.25

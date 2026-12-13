@@ -1,5 +1,10 @@
-horovod==0.19.3
-tensorboard
+numpy
+pandas
+matplotlib
+requests
+pytest
+
+# Only for jetson/ (install the builds that match your JetPack)
 torch
 torchvision
 tqdm
